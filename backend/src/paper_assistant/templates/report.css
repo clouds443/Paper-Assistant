@@ -1,0 +1,102 @@
+:root {
+  --text: #1b1f24;
+  --muted: #5b6672;
+  --border: #dfe3e8;
+  --accent: #24406b;
+  --warn: #8a5a00;
+}
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+body {
+  font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", serif;
+  color: var(--text);
+  line-height: 1.6;
+  margin: 0 auto;
+  max-width: 180mm;
+  padding: 0 4mm;
+  font-size: 10.5pt;
+}
+
+h1 {
+  font-size: 18pt;
+  margin: 0 0 4mm;
+}
+
+h2 {
+  font-size: 12.5pt;
+  margin: 6mm 0 2mm;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1mm;
+}
+
+p {
+  margin: 0 0 2.5mm;
+  text-align: justify;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 9pt;
+}
+
+.warnings {
+  border-left: 3px solid var(--warn);
+  padding-left: 4mm;
+}
+
+.claims {
+  padding-left: 5mm;
+}
+
+.claims li {
+  margin-bottom: 1.5mm;
+}
+
+.claim-kind {
+  font-size: 8pt;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 1.5mm;
+  margin-right: 1.5mm;
+}
+
+.claim-evidence {
+  color: var(--muted);
+  font-size: 8.5pt;
+}
+
+.evidence .quote {
+  background: #f7f7f5;
+  border-left: 2px solid var(--border);
+  padding: 1.5mm 3mm;
+  margin: 0 0 1mm;
+}
+
+figures img {
+  max-width: 100%;
+  border: 1px solid var(--border);
+}
+
+figcaption {
+  color: var(--muted);
+  font-size: 9pt;
+}
+
+footer {
+  margin-top: 8mm;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 8.5pt;
+}
+
+@media print {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

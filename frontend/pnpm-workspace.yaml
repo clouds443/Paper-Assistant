@@ -1,0 +1,5 @@
+# pnpm 11 reads project settings from this file (the `pnpm` field in
+# package.json is no longer honoured). esbuild ships a native binary whose
+# install script must run, so it is explicitly allowed here.
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,11 @@
+id: paper.external_resources
+version: 1.0.0
+description: 按用户确认的公开检索范围查找论文的代码、模型权重和数据，并保留来源和访问状态
+input_schema: ResourceIdentity
+output_schema: ResourceResult
+runner: external_resources_runner
+prompt_file: prompt.md
+capabilities:
+  - resources.lookup
+timeout_s: 150
+max_model_calls: 0

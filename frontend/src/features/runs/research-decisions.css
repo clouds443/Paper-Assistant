@@ -1,0 +1,13 @@
+.research-decisions { min-width: 0; overflow-wrap: anywhere; }
+.research-decisions__question { font-size: 1.1rem; font-weight: 600; }
+.research-decisions__trail { list-style: none; padding: 0; margin: 1.2rem 0 0; }
+.research-decisions__trail li { position: relative; margin-left: .35rem; border-left: 1px solid var(--border); padding: 0 0 1.1rem 1.2rem; }
+.research-decisions__trail li:last-child { border-color: transparent; padding-bottom: 0; }
+.research-decisions__trail li::before { content: ''; position: absolute; top: .38em; left: -.28rem; width: .48rem; height: .48rem; border-radius: 50%; background: currentColor; }
+.research-decisions__trail li[data-kind="follow_up"]::before { background: var(--panel); box-shadow: inset 0 0 0 1.5px currentColor; }
+.research-decisions__trail p { margin: .25rem 0 .45rem; }
+.research-decisions__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.research-decisions__actions .button { min-height: 2.25rem; }
+@media (max-width: 640px) {
+  .research-decisions__actions .button, .research-decisions__actions .evidence-trigger { min-height: 44px; }
+}

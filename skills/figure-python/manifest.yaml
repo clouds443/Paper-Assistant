@@ -1,0 +1,18 @@
+id: figure.python
+version: 1.0.0
+description: 用用户提供的 CSV/JSON 数据生成受控 PlotSpec、可复现 Python 脚本与 PNG/SVG
+input_schema: PlotRequest
+output_schema: PlotArtifacts
+runner: figure_python_runner
+prompt_file: prompt.md
+capabilities:
+  - plot.render
+  - artifact.write
+artifacts:
+  - plot_spec_json
+  - plot_script
+  - plot_data_manifest
+  - plot_png
+  - plot_svg
+timeout_s: 300
+max_model_calls: 2

@@ -1,0 +1,15 @@
+id: review.build
+version: 1.0.0
+description: 用已检索的证据与两篇以上论文生成带可比性矩阵与引用校验的综述，并保存 revision
+input_schema: ReviewBuildInput
+output_schema: ReviewDocument
+runner: review_build_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.structured
+  - retrieval.search
+  - artifact.write
+artifacts:
+  - review_document_json
+timeout_s: 600
+max_model_calls: 8

@@ -1,0 +1,80 @@
+name: ${COMPOSE_PROJECT_NAME:-paper-assistant}
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME:-paper-assistant}-backend:local
+  build:
+    context: .
+    target: backend
+  environment: &backend-environment
+    APP_ENV: production
+    HOST: 0.0.0.0
+    PORT: "8000"
+    DATA_DIR: /app/data
+    DATABASE_URL: sqlite+pysqlite:////app/data/app.db
+    CHECKPOINT_DATABASE_URL: sqlite+pysqlite:////app/data/checkpoints.db
+    SKILLS_DIR: /app/skills
+    WORKER_CONCURRENCY: "1"
+    LLM_PROVIDER: ${LLM_PROVIDER:-deepseek}
+    DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+    DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+    EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence_transformers}
+    EMBEDDING_MODEL: intfloat/multilingual-e5-small
+    EMBEDDING_REVISION: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+    EMBEDDING_DEVICE: cpu
+    HF_HOME: /app/model-cache
+    HF_ENDPOINT: ${HF_ENDPOINT:-https://huggingface.co}
+    HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    # This image deliberately has no browser. HTML/ZIP export remains available.
+    PAPER_ASSISTANT_BROWSER: /browser-unavailable
+  volumes:
+    - app-data:/app/data
+    - model-cache:/app/model-cache
+  init: true
+
+services:
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=5).read()"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      retries: 6
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "paper_assistant", "worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 1
+    restart: unless-stopped
+
+  web:
+    image: ${COMPOSE_PROJECT_NAME:-paper-assistant}-web:local
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  model-cache:

@@ -1,0 +1,15 @@
+id: paper.screen
+version: 1.0.0
+description: 按研究主题对单篇论文做价值初筛（相关性、清晰度、实验支撑、可复现性）
+input_schema: ScreenInput
+output_schema: ScreeningReport
+runner: screen_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.text
+  - llm.structured
+  - retrieval.search
+artifacts:
+  - screening_report_json
+timeout_s: 300
+max_model_calls: 4

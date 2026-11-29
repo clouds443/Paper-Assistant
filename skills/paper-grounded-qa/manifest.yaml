@@ -1,0 +1,15 @@
+id: paper.grounded_qa
+version: 1.0.0
+description: 用选定论文的原文证据回答问题，证据不足时明确说明
+input_schema: GroundedQAInput
+output_schema: GroundedAnswer
+runner: grounded_qa_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.text
+  - llm.structured
+  - retrieval.search
+artifacts:
+  - grounded_answer_json
+timeout_s: 300
+max_model_calls: 4

@@ -1,0 +1,204 @@
+.citation-paths,
+.citation-paths__controls,
+.citation-paths__picker,
+.citation-paths__selectors,
+.citation-paths__filter,
+.citation-paths__controls label {
+  min-width: 0;
+}
+
+.citation-paths__controls,
+.citation-paths__selectors,
+.citation-paths__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.citation-paths__controls label { display: grid; gap: 4px; }
+.citation-paths__controls .input { max-width: 100%; min-width: 0; width: 100%; }
+.citation-paths__controls .citation-paths__filter > label { flex: 1 1 180px; }
+.citation-paths__filter { flex: 1 1 300px; }
+.citation-paths__selectors { flex: 2 1 420px; }
+.citation-paths__picker { flex: 1 1 300px; }
+.citation-paths__picker p { margin: 6px 0 0; }
+
+.citation-paths__results { display: grid; gap: 12px; min-width: 0; }
+.citation-network-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.citation-network-options label { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; }
+.citation-network-options select { width: auto; }
+.page.citation-paths { gap: 14px; }
+.citation-view-switch {
+  display: inline-flex;
+  justify-self: start;
+  align-self: start;
+  width: fit-content;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.citation-view-switch button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 14px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.citation-view-switch button[aria-pressed='true'] {
+  border-color: var(--border);
+  color: var(--accent);
+  background: var(--panel);
+  font-weight: 650;
+}
+.citation-radial-notices:not(:empty) { display: grid; gap: 6px; margin-bottom: 8px; }
+.citation-radial-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 10px 4px 0;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.citation-radial-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.citation-radial-legend b { color: var(--accent); font-size: 1rem; }
+.citation-paths__results > h2 { margin: 0; font-size: 1.12rem; }
+.citation-paths__message {
+  padding: 10px 12px;
+  margin: 0;
+  background: var(--panel);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.citation-path__group {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.citation-path__branches, .citation-path__leaves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.citation-path__branches > li, .citation-path__leaves > li { min-width: 0; }
+.citation-path__branches:empty { display: none; }
+.citation-path__branch--expanded {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.citation-path__step { border-inline-start: 18px solid transparent; min-width: 0; position: relative; }
+.citation-path__step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  top: 25px;
+  width: 18px;
+  height: 2px;
+  background: var(--control-border);
+}
+.citation-path__step::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 22px;
+  width: 6px;
+  height: 6px;
+  border-block-start: 2px solid var(--control-border);
+  border-inline-end: 2px solid var(--control-border);
+  transform: rotate(45deg);
+}
+
+.citation-path__node {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.citation-path__node[data-level='0'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--panel) 94%, var(--accent));
+}
+.citation-path__node[data-kind='external'] { border-style: dashed; }
+.citation-path__node[data-kind='unresolved'] { border-style: dotted; }
+.citation-path__node h3, .citation-path__node h4, .citation-path__node h5 {
+  margin: 0;
+  font-size: .98rem;
+  line-height: 1.4;
+}
+.citation-path__node-meta, .citation-path__actions { display: flex; gap: 6px 8px; flex-wrap: wrap; align-items: center; }
+.citation-path__status, .citation-path__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: .76rem;
+  line-height: 1.35;
+}
+.citation-path__status { background: var(--bg); }
+.citation-path__node[data-kind='paper'] .citation-path__status { background: var(--accent-soft); color: var(--accent); }
+.citation-path__status span { flex: none; font-weight: 650; }
+.citation-path__level { color: var(--muted); }
+.citation-path__actions .button { min-width: 0; padding: 5px 8px; overflow-wrap: anywhere; }
+.citation-path__cycle { color: var(--muted); margin: 0; font-size: .82rem; }
+.citation-path__edge {
+  padding: 5px 1px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: .82rem;
+  color: var(--muted);
+}
+.citation-path__edge summary { cursor: pointer; color: var(--text); }
+.citation-path__edge ul { padding-inline-start: 18px; margin-block: 4px 0; }
+
+@media (min-width: 851px) {
+  .citation-path__branches > li, .citation-path__leaves > li { position: relative; }
+  .citation-path__branches > li:not(:last-child)::before,
+  .citation-path__leaves > li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block: 25px -37px;
+    width: 2px;
+    background: var(--control-border);
+  }
+}
+
+@media (max-width: 850px) {
+  .citation-path__group, .citation-path__branch--expanded { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .citation-path__group { padding: 10px; }
+  .citation-path__branches, .citation-path__leaves { border-inline-start: 2px solid var(--border); }
+  .citation-path__leaves { margin-inline-start: 14px; }
+  .citation-path__step { border-inline-start-width: 12px; }
+  .citation-path__step::before { inset-inline-start: -12px; width: 12px; }
+}

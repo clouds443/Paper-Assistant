@@ -1,0 +1,15 @@
+id: paper.citation_chain
+version: 1.0.0
+description: 读取固定论文版本的引用上下文和参考文献，在授权范围内匹配被引论文并返回推荐阅读位置；歧义与全文降级分别报告。CITES仅表示书目引用，不证明论断支持或方法继承
+input_schema: CitationChainInput
+output_schema: CitationChainResult
+runner: citation_chain_runner
+prompt_file: prompt.md
+capabilities:
+  - document.read
+  - citation.read
+  - artifact.write
+artifacts:
+  - citation_chain_json
+timeout_s: 30
+max_model_calls: 0

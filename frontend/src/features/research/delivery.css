@@ -1,0 +1,12 @@
+.delivery-panel { min-width: 0; overflow-wrap: anywhere; }
+.delivery-panel fieldset { min-inline-size: 0; max-width: 100%; box-sizing: border-box; }
+.delivery-panel label:not(.row) { display: block; min-width: 0; }
+.delivery-panel .input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.delivery-panel table { max-width: 100%; }
+.delivery-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+.delivery-table .table { min-width: 42rem; table-layout: fixed; overflow-wrap: break-word; }
+.delivery-table caption { padding: 10px; text-align: left; color: var(--muted); }
+.delivery-table th { word-break: keep-all; }
+.delivery-panel fieldset { max-height: 22rem; overflow-y: auto; }
+.delivery-panel .row { flex-wrap: wrap; }
+.delivery-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }

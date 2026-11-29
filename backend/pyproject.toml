@@ -1,0 +1,119 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paper-assistant"
+version = "0.1.0"
+description = "Local-first research paper assistant with evidence-traceable agent workflows"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "fastapi==0.156.4",
+  "uvicorn==0.54.0",
+  "starlette==1.8.0",
+  "pydantic==2.14.1",
+  "pydantic-settings==2.16.0",
+  "sqlalchemy==2.1.5",
+  "alembic==1.20.0",
+  "httpx==0.28.1",
+  "sse-starlette==3.5.0",
+  "python-multipart==0.0.32",
+  "jinja2==3.1.6",
+  "orjson==3.13.0",
+  "pyyaml==6.0.3",
+  "pypdf==6.20.1",
+  "reportlab==4.4.3",
+  "filelock==4.2.4",
+  "pdfplumber==0.11.10",
+  "pypdfium2==5.14.0",
+  "faiss-cpu==1.15.1",
+  "numpy==1.26.4",
+  "langgraph==1.2.16",
+  "langgraph-checkpoint==4.3.0",
+  "langgraph-checkpoint-sqlite==3.1.2",
+  "langchain-core==1.6.12",
+  "langchain-deepseek==1.1.1",
+  "sentence-transformers==4.1.0",
+  "pandas==3.0.6",
+  "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.1.1",
+  "pytest-asyncio==1.4.0",
+  "pytest-cov==7.1.0",
+  "respx==0.23.1",
+  "ruff==0.17.1",
+  "mypy==2.4.0",
+  "types-PyYAML==6.0.12.20260906",
+]
+
+[project.scripts]
+paper-assistant = "paper_assistant.__main__:main"
+
+[tool.hatch.build]
+# Hatchling honours VCS ignore files only when a repository is present, so the
+# same tree produced two different wheels: with .git the bundled font was dropped
+# (it lives under an ignored ``data/``) and without .git (the Docker build context)
+# a force-include duplicated it. Turning VCS filtering off makes the package walk
+# include the directory verbatim in both cases, and the assets are tracked in Git.
+ignore-vcs = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paper_assistant"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/paper_assistant",
+]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# Live tests (real model loads / real provider calls) never run by default;
+# override with `pytest -m live ...`.
+addopts = "-ra --strict-markers -m 'not live'"
+markers = [
+  "live: hits a real external model provider; never part of the default run",
+]
+filterwarnings = ["error::DeprecationWarning:paper_assistant.*"]
+
+[tool.coverage.run]
+branch = true
+source = ["paper_assistant"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+'tests/**' = ['B011', 'RUF001', 'RUF002', 'RUF003']
+'src/paper_assistant/research/**' = ['RUF001', 'RUF002', 'RUF003']
+'src/paper_assistant/skills/builtin.py' = ['RUF001']
+'src/paper_assistant/plots/**' = ['RUF001']
+'src/paper_assistant/exports/**' = ['RUF001']
+'src/paper_assistant/api/routes/exports.py' = ['RUF001']
+'src/paper_assistant/schemas/plots.py' = ['RUF001']
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency markers are legitimately called in argument defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Header", "fastapi.File", "fastapi.Form", "fastapi.Body"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+strict = true
+warn_unused_ignores = false
+disallow_untyped_decorators = false
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["faiss.*", "pdfplumber.*", "pypdfium2.*", "reportlab.*", "sentence_transformers.*"]
+ignore_missing_imports = true

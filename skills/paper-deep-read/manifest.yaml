@@ -1,0 +1,17 @@
+id: paper.deep_read
+version: 1.0.0
+description: 逐节精读论文，产出带原文证据的结构化分析（贡献、方法、实验、局限）
+input_schema: DeepReadInput
+output_schema: PaperAnalysis
+runner: deep_read_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.text
+  - llm.structured
+  - document.read
+  - retrieval.search
+artifacts:
+  - paper_analysis_json
+  - reading_note_md
+timeout_s: 600
+max_model_calls: 16

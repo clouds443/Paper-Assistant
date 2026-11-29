@@ -1,0 +1,12 @@
+.full-read { min-width: 0; margin-block: 12px; overflow-wrap: anywhere; }
+.full-read header,.full-read__actions,.full-read__metrics { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.full-read header h2 { margin:0; font-size:1.1rem; }
+.full-read header span { color:var(--muted); font-size:.9rem; }
+.full-read__metrics { margin-block:.6rem; }
+.full-read__metrics strong { color:var(--accent); }
+.full-read p { margin:6px 0; }
+.full-read__sections { margin-block:12px; }
+.full-read__sections li { display:flex; flex-wrap:wrap; gap:4px 14px; }
+.full-read__sections ul { padding-left:12px; }
+.full-read__sections a,.full-read__sections summary { padding-block:6px; }
+.full-read__actions .button { min-height:44px; }

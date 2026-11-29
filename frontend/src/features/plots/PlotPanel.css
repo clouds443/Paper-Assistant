@@ -1,0 +1,14 @@
+.plot-workflow section { min-width: 0; }
+.plot-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 16px; }
+.plot-workflow label { display: grid; gap: 6px; color: var(--text); }
+.plot-workspace { display: grid; grid-template-columns: minmax(260px,320px) minmax(0,1fr); gap: 24px; margin-top: 24px; }
+.plot-controls { display: grid; gap: 14px; padding: 0; border: 0; min-width: 0; }
+.plot-controls details label { margin-top: 12px; }
+.plot-table { max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.plot-table table { width: 100%; border-collapse: collapse; }
+.plot-table caption { text-align: left; padding: 10px; color: var(--muted); }
+.plot-table th,.plot-table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; max-width: 260px; overflow-wrap: anywhere; }
+.plot-table small { display: block; font-weight: normal; color: var(--muted); }
+.plot-workflow .plot__image { max-width: 100%; height: auto; }
+.plot-workflow .input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 720px) { .plot-workspace,.plot-fields { grid-template-columns: minmax(0,1fr); } }

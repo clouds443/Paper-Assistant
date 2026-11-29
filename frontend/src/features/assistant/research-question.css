@@ -1,0 +1,15 @@
+.research-question {
+  display: grid; gap: 6px; min-width: 0; padding: 12px 16px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+}
+.research-question__label { font-size: 1rem; font-weight: 650; }
+.research-question__composer { display: flex; gap: 8px; align-items: flex-start; }
+.research-question__composer textarea { flex: 1; min-width: 0; resize: vertical; line-height: 1.45; }
+.research-question__composer button { flex: none; }
+.research-question__scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: .82rem; color: var(--muted); }
+.research-question__scope fieldset { display: grid; gap: 6px; flex-basis: 100%; padding: 6px 0; border: 0; min-width: 0; }
+.research-question__scope fieldset label { display: flex; align-items: baseline; gap: 6px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .research-question { padding: 10px; }
+  .research-question__composer textarea, .research-question__composer button { min-height: 44px; }
+}

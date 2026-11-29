@@ -1,0 +1,8 @@
+.evidence-citations {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  margin-inline-start: .25rem;
+  max-width: 100%;
+}

@@ -1,0 +1,15 @@
+id: paper.translate
+version: 1.1.0
+description: 按固定文档版本与请求范围分批翻译全部文本，保存检查点并发布可搜索的对照 PDF；中断后复用已完成单元
+input_schema: TranslateInput
+output_schema: AlignedTranslation
+runner: translate_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.text
+  - llm.structured
+  - document.read
+artifacts:
+  - aligned_translation_json
+timeout_s: 3600
+max_model_calls: 300

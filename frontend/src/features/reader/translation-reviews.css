@@ -1,0 +1,12 @@
+.translation-reviews { min-width: 0; max-width: 100%; }
+.translation-reviews .button + .button { margin-inline-start: .4rem; }
+.translation-reviews__list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(22rem, 45dvh);
+  padding-inline-start: 1.8rem;
+  margin-block: .5rem;
+}
+.translation-reviews__list li { padding: .4rem; overflow-wrap: anywhere; }
+.translation-reviews__list li[data-selected] { border-inline-start: 3px solid currentColor; }
+.translation-reviews__list p { margin-block: .2rem; }

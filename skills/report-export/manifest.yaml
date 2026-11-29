@@ -1,0 +1,14 @@
+id: report.export
+version: 1.0.0
+description: 把最新综述导出为 HTML/PDF/ZIP/BibTeX/RIS，并保证所有格式同 revision
+input_schema: ReportExportInput
+output_schema: ExportResult
+runner: report_export_runner
+prompt_file: prompt.md
+capabilities:
+  - artifact.write
+artifacts:
+  - report_html
+  - export_bundle
+timeout_s: 300
+max_model_calls: 0

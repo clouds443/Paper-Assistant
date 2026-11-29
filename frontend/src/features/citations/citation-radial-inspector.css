@@ -1,0 +1,180 @@
+.citation-radial-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  align-items: start;
+  gap: 12px;
+}
+
+.citation-radial-workspace:has(> .citation-radial-inspector) {
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 26%, 360px);
+}
+
+.citation-radial-stage { min-width: 0; }
+
+.citation-radial-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  contain: size;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.citation-radial-inspector__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px 8px 15px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+.citation-radial-inspector__header strong { margin-inline-end: auto; font-size: .93rem; }
+.citation-radial-inspector__header button,
+.citation-radial-inspector__actions button:not(.button),
+.citation-radial-inspector__endpoints button {
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.citation-radial-inspector__header button {
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: .81rem;
+}
+.citation-radial-inspector__header button:hover { background: var(--bg); color: var(--text); }
+.citation-radial-inspector__header .citation-radial-inspector__close {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.citation-radial-inspector__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.citation-radial-inspector__body[hidden] { display: none; }
+.citation-radial-inspector[data-expanded='false'] { contain: none; align-self: start; }
+.citation-radial-inspector[data-expanded='false'] .citation-radial-inspector__header { border-bottom: 0; }
+.citation-radial-inspector__intro,
+.citation-radial-inspector__section { padding: 14px; }
+.citation-radial-inspector__section { border-block-start: 1px solid var(--border); }
+.citation-radial-inspector h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.45;
+}
+.citation-radial-inspector h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: .87rem;
+}
+.citation-radial-inspector h4 span,
+.citation-radial-inspector__center,
+.citation-radial-inspector__token,
+.citation-radial-inspector .hint { color: var(--muted); font-size: .79rem; font-weight: normal; }
+.citation-radial-inspector .hint { margin: 4px 0 0; }
+.citation-radial-inspector__kind {
+  color: var(--muted);
+  margin: 0 0 5px;
+  font-size: .78rem;
+}
+.citation-radial-inspector__center { margin: 10px 0 0; }
+.citation-radial-inspector__metadata {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 8px;
+  margin: 8px 0;
+  font-size: .83rem;
+}
+.citation-radial-inspector__metadata dd { margin: 0; }
+.citation-radial-inspector__metadata dt,
+.citation-radial-inspector__entry figcaption { color: var(--muted); }
+.citation-radial-inspector__entry { margin: 10px 0; font-size: .83rem; }
+.citation-radial-inspector__entry blockquote { white-space: pre-wrap; }
+.citation-radial-inspector__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: .82rem;
+}
+.citation-radial-inspector__intro .citation-radial-inspector__actions { margin-block-start: 10px; }
+.citation-radial-inspector__actions .button { padding: 5px 10px; min-height: 34px; }
+.citation-radial-inspector__actions button:not(.button),
+.citation-radial-inspector__endpoints button { text-decoration: underline; text-underline-offset: .16em; }
+.citation-radial-inspector__relation {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.citation-radial-inspector__relation:hover { background: var(--bg); }
+.citation-radial-inspector__relation small { flex: none; color: var(--muted); }
+.citation-radial-inspector__source + .citation-radial-inspector__source { margin-block-start: 6px; }
+.citation-radial-inspector__list { list-style: none; padding: 0; margin: 0; }
+.citation-radial-inspector__occurrence { padding: 6px 0; }
+.citation-radial-inspector__occurrence + .citation-radial-inspector__occurrence { border-block-start: 1px solid var(--border); }
+.citation-radial-inspector__token { margin: 6px 0; }
+.citation-radial-inspector blockquote {
+  border-inline-start: 2px solid var(--control-border);
+  margin: 6px 0;
+  padding-inline-start: 9px;
+  font-size: .84rem;
+  line-height: 1.55;
+}
+.citation-radial-inspector__endpoints {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+.citation-radial-inspector__endpoints dt { color: var(--muted); font-size: .78rem; }
+.citation-radial-inspector__endpoints dd { margin: 0; }
+.citation-radial-inspector__endpoints button { font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+.citation-radial-inspector :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 850px) {
+  .citation-radial-workspace:has(> .citation-radial-inspector) {
+    grid-template-columns: minmax(0, 1fr);
+    --citation-radial-height: clamp(310px, 40svh, 405px);
+  }
+  .citation-radial-inspector {
+    contain: none;
+    max-height: min(36svh, 360px);
+  }
+  .citation-radial-inspector__header { padding-block: 2px; }
+  .citation-radial-inspector__header button,
+  .citation-radial-inspector .citation-radial-inspector__actions :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .citation-radial-inspector__relation, .citation-radial-inspector__endpoints button { min-height: 44px; }
+}

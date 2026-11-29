@@ -1,0 +1,9 @@
+{
+  "upstream": "https://github.com/cmusphinx/cmudict",
+  "commit": "74790861f652b15e4ac49015a90074ad62a27690",
+  "source_sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+  "words_sha256": "2593b9f3bc6e97fae7c23d198a94a7d838bca104260de4822c965e95afd5cce1",
+  "word_count": 126052,
+  "transform": "lowercase spelling keys, remove numbered pronunciation variants, unique sorted keys; phonemes omitted",
+  "license_file": "CMUDICT-LICENSE.txt"
+}

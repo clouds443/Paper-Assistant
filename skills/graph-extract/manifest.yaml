@@ -1,0 +1,13 @@
+id: graph.extract
+version: 1.0.0
+description: 从指定论文原始证据或绑定的精读分析中抽取可验证图谱草稿，供 graph.build 使用
+input_schema: GraphExtractInput
+output_schema: PaperExtraction
+runner: graph_extract_runner
+prompt_file: prompt.md
+capabilities:
+  - llm.structured
+  - retrieval.search
+artifacts: []
+timeout_s: 300
+max_model_calls: 2

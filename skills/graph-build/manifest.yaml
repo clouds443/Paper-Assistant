@@ -1,0 +1,13 @@
+id: graph.build
+version: 1.0.0
+description: 校验每篇论文的实体/关系抽取草稿，构建知识图谱并持久化节点与边
+input_schema: GraphBuildInput
+output_schema: KnowledgeGraph
+runner: graph_build_runner
+prompt_file: prompt.md
+capabilities:
+  - artifact.write
+artifacts:
+  - knowledge_graph_json
+timeout_s: 300
+max_model_calls: 0

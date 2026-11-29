@@ -1,0 +1,11 @@
+# Keep repository text files LF; PowerShell/CMD scripts stay CRLF for Windows.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.svg text eol=lf
+
+*.ttc binary

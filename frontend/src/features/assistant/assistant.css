@@ -1,0 +1,4 @@
+.assistant .answer__paragraph { margin-block: 16px; }
+.assistant .answer__text { white-space: pre-wrap; line-height: 1.7; }
+.assistant pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant .input { width: 100%; }

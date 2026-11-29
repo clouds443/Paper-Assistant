@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="{{ language }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ css_name }}" />
+  </head>
+  <body>
+    <header>
+      <h1>{{ title }}</h1>
+      <p class="meta">{{ subtitle }}</p>
+      <p class="revision">{{ revision_line }}</p>
+    </header>
+
+    {% if warnings %}
+    <section class="warnings">
+      <h2>需要注意</h2>
+      <ul>
+        {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if summary %}
+    <section>
+      <h2>摘要</h2>
+      <p>{{ summary }}</p>
+    </section>
+    {% endif %}
+
+    {% for section in sections %}
+    <section class="section">
+      <h2>{{ section.title }}</h2>
+      {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if section.claims %}
+      <ul class="claims">
+        {% for claim in section.claims %}
+        <li>
+          <span class="claim-kind">{{ claim.kind }}</span>
+            {% if claim.get('support_status') == 'partial' %}<span class="claim-kind">部分支持</span>{% endif %}
+          <span class="claim-text">{{ claim.text }}</span>
+          <span class="claim-evidence">证据：{{ claim.evidence_labels }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    {% if matrix %}
+    <section aria-label="论文矩阵">
+      <h2>论文矩阵</h2>
+      {% for row in matrix %}
+      <h3>{{ paper_titles.get(row.paper_id, row.paper_id) }}</h3>
+      <table><thead><tr><th>字段</th><th>内容</th><th>原文证据</th></tr></thead><tbody>
+      {% for field, value in row.cells.items() %}
+        <tr><th>{{ field }}</th><td>{{ value }}</td><td>{{ row.field_evidence_ids.get(field, []) | join(', ') }}</td></tr>
+      {% endfor %}
+      </tbody></table>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if figures %}
+    <section class="figures">
+      <h2>图表</h2>
+      {% for figure in figures %}
+      <figure>
+        <img src="{{ figure.path }}" alt="{{ figure.alt }}" />
+        <figcaption>{{ figure.caption }}</figcaption>
+      </figure>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if evidence %}
+    <section class="evidence">
+      <h2>原文证据</h2>
+      <ol>
+        {% for item in evidence %}
+        <li id="{{ item.anchor }}">
+          <p class="quote">{{ item.quote }}</p>
+          <p class="meta">{{ item.locator }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    {% if bibliography %}
+    <section class="bibliography">
+      <h2>参考文献</h2>
+      <ul>
+        {% for entry in bibliography %}<li>{{ entry }}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <footer>
+      <p>{{ footer }}</p>
+    </footer>
+  </body>
+</html>
