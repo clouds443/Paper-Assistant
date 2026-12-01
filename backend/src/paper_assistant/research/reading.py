@@ -37,16 +37,29 @@ from paper_assistant.research.context import (
     research_evidence,
     subspan,
 )
-from paper_assistant.research.gap_checks import recheck_sources, supported_gap_checks
 from paper_assistant.research.equation_qa import (
-    EQUATION_GUIDANCE, equation_context, equation_request, link_equation_context, mark_symbol_inferences,
+    EQUATION_GUIDANCE,
+    equation_context,
+    equation_request,
+    link_equation_context,
+    mark_symbol_inferences,
     qa_evidence_text,
 )
+from paper_assistant.research.gap_checks import recheck_sources, supported_gap_checks
 from paper_assistant.research.presentation import INSUFFICIENT_TEXT, claim_paragraphs, render_claims
 from paper_assistant.research.reader_output import CompactAnswer, CompactSources
 from paper_assistant.research.table_claims import parameter_comparison, requested_table_differences
 from paper_assistant.research.table_sources import (
-    TABLE_QUERY, original_table_sources, requested_example_sources, select_table_refs, table_evidence_text,
+    original_table_sources,
+    requested_example_sources,
+    resolve_table_query,
+    select_table_refs,
+    table_evidence_text,
+)
+from paper_assistant.retrieval.academic_query import (
+    comparison_question,
+    table_labels,
+    table_question,
 )
 from paper_assistant.retrieval.index_service import IndexNotReadyError
 from paper_assistant.retrieval.service import RetrievalService
@@ -164,14 +177,28 @@ class ReadingService:
         research_context: dict[str, Any] | None = None,
         research_gaps: list[str] | None = None,
     ) -> GroundedAnswer:
-        equation = equation_request(question, research_context or {})
+        accepted = research_context or {}
+        focus = accepted.get("reader_turn") or {}
+        current = focus.get("question") or question
+        equation = equation_request(question, accepted)
+        query = current
+        # Keep a planner's more specific search only when it cannot override an
+        # explicit reader locator or inherited table.
+        if not table_labels(current) and question != current:
+            query += "\n" + question
+        issue = focus.get("clarification")
+        if issue:
+            return GroundedAnswer(
+                question=question, answer=issue, missing_information=[issue], insufficient=True,
+                scope_paper_ids=list(paper_ids or []), generated_by="retrieval-only",
+            )
         if research_context is None:
             try:
                 context = build_context(self._retrieval.search(
                     question, project_id=project_id, paper_ids=paper_ids, top_k=top_k, token_budget=token_budget,
                 ))
             except IndexNotReadyError:
-                if not equation or self._documents is None:
+                if self._documents is None or not (equation or table_question(query)):
                     raise
                 context = EvidenceContext()
             versions = None
@@ -180,17 +207,16 @@ class ReadingService:
                 top_k=top_k, token_budget=token_budget, accepted=research_context,
                 documents=self._documents, review=True)
             paper_ids = list(dict.fromkeys(versions.values()))
-        focus = (research_context or {}).get("reader_turn") or {}
-        query = "\n".join([question, focus.get("question", ""), *(
-            h.get("question", "") for h in focus.get("history", [])[-2:]
-        )])
         equation_gaps = []
         if equation:
             allowed = versions if versions is not None else self._retrieval.allowed_versions(project_id, paper_ids)
             equation_gaps = equation_context(self._documents, allowed, equation, research_context or {}, context)
-        elif self._documents is not None and TABLE_QUERY.search(query):
+        elif self._documents is not None and (table_question(query) or (focus.get("history") and comparison_question(current))):
             allowed = versions if versions is not None else self._retrieval.allowed_versions(project_id, paper_ids)
-            self._add_table_context(context, allowed, query, bool((research_context or {}).get("_answer_replay")))
+            issue = self._add_table_context(context, allowed, query, accepted)
+            if issue:
+                context.insufficient = True
+                equation_gaps.append(issue)
         if context.insufficient:
             return GroundedAnswer(
                 question=question,
@@ -302,8 +328,8 @@ class ReadingService:
         return result
 
     def _add_table_context(
-        self, context: EvidenceContext, allowed: dict[str, str], query: str, replay: bool,
-    ) -> None:
+        self, context: EvidenceContext, allowed: dict[str, str], query: str, accepted: dict[str, Any],
+    ) -> str:
         from paper_assistant.core.errors import AppError
 
         refs = []
@@ -316,12 +342,24 @@ class ReadingService:
             if parsed.document_version_id == version:
                 refs.extend(self._table_sources(parsed,paper))
                 examples.extend(requested_example_sources(parsed,paper,query))
+        query, issue = resolve_table_query(query, accepted, refs)
+        if issue:
+            return issue
+        if not table_question(query):
+            return ""
         selected = [*examples,*select_table_refs(refs,query)]
-        if replay:
+        if accepted.get("_answer_replay"):
             ids = set(context.by_id())
             selected = [r for r in selected if r.evidence_id in ids]
+        missing_target = bool(table_labels(query)) and not any(
+            r.support_status == "supports" and r.table_locator for r in selected
+        )
+        missing_message = "未能核实所指表格的原文位置或行列，请确认表号并对照英文原页。" if missing_target else ""
+        if missing_target:
+            context.evidence = []
+            context.lines = []
         if not selected:
-            return
+            return missing_message
         ids = {r.evidence_id for r in selected}
         context.evidence = [*selected, *(r for r in context.evidence if r.evidence_id not in ids)]
         context.source_ids = list(dict.fromkeys([*(r.evidence_id for r in selected),*context.source_ids]))
@@ -330,10 +368,17 @@ class ReadingService:
         context.lines = [*(f"[{r.evidence_id}] {table_evidence_text(r)}" for r in selected),*context.lines]
         context.insufficient = not any(r.support_status=="supports" for r in context.evidence)
 
+        return missing_message
+
     def _compact_answer(
         self, question: str, *, context: CompactSources, turn: dict[str, Any],
         accepted: dict[str, Any], gaps: list[str], pinned: dict[str, set[str]],
     ) -> ModelResponse[CompactAnswer]:
+        quick = turn["mode"] == "quick"
+        verified_equation = any(
+            r.equation_locator and r.equation_locator.precision == "expression"
+            and r.support_status == "supports" for r in context.refs.values()
+        )
         details = reader_dialogue(accepted, question)
         details += f"\nThis request has E1 through E{len(context.refs)} as its only evidence references."
         if gaps:
@@ -371,12 +416,15 @@ class ReadingService:
                     "has an implicit number C1, C2 etc in array order. For an assigned G gap, reference "
                     "its answering claim in checks only if the cited source resolves that specific gap. "
                     "An unresolved gap has claim=null. Do not repeat claims, evidence, or a summary."
-                    + (EQUATION_GUIDANCE if any(r.equation_locator for r in context.refs.values()) else "")
+                    + (EQUATION_GUIDANCE if verified_equation else "")
                 ),
                 ModelMessage.user(f"Question: {question}{details}\n\nEvidence:\n{context.prompt()}"),
             ],
             context.schema(gaps),
-            budget=GenerationBudget(max_output_tokens=1500, max_repairs=0 if turn["mode"] == "quick" else 1),
+            budget=GenerationBudget(
+                max_output_tokens=3000 if quick and verified_equation else 1500,
+                max_repairs=0 if quick else 1,
+            ),
             schema_name="ReaderCompactAnswer",
         )
 

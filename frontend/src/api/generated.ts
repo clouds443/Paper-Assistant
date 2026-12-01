@@ -1176,6 +1176,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/papers/{paper_id}/versions/{version_id}/reader-conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reader Conversations */
+        get: operations["list_reader_conversations_api_v1_projects__project_id__papers__paper_id__versions__version_id__reader_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/papers/{paper_id}/versions/{version_id}/reader-conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Reader Conversation */
+        get: operations["read_reader_conversation_api_v1_projects__project_id__papers__paper_id__versions__version_id__reader_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/papers/{paper_id}/translations": {
         parameters: {
             query?: never;
@@ -1908,6 +1942,48 @@ export interface components {
         ContinueReading: {
             /** Continuation Token */
             continuation_token: string;
+        };
+        /** ConversationBranch */
+        ConversationBranch: {
+            /** Run Id */
+            run_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConversationHistory */
+        ConversationHistory: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Turns */
+            turns: components["schemas"]["ReaderTurnView"][];
+        };
+        /** ConversationSummary */
+        ConversationSummary: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** First Question */
+            first_question: string;
+            /** Latest Question */
+            latest_question: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Latest Run Id */
+            latest_run_id: string;
+            /** Branches */
+            branches: components["schemas"]["ConversationBranch"][];
+        };
+        /** Conversations */
+        Conversations: {
+            /** Items */
+            items: components["schemas"]["ConversationSummary"][];
         };
         /** CreateProjectRequest */
         CreateProjectRequest: {
@@ -2892,6 +2968,10 @@ export interface components {
             status: "queued" | "running" | "waiting_input" | "succeeded" | "partial" | "failed" | "cancelled";
             /** Error Code */
             error_code: string | null;
+            /** Recall */
+            recall?: components["schemas"]["RecalledTurn"][];
+            /** Clarification */
+            clarification?: string | null;
         };
         /** ReadingCoverage */
         ReadingCoverage: {
@@ -3074,6 +3154,15 @@ export interface components {
             capabilities: {
                 [key: string]: boolean;
             };
+        };
+        /** RecalledTurn */
+        RecalledTurn: {
+            /** Run Id */
+            run_id: string;
+            /** Question */
+            question: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
         };
         /** ReferenceEntryView */
         ReferenceEntryView: {
@@ -6575,6 +6664,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReaderTurnView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reader_conversations_api_v1_projects__project_id__papers__paper_id__versions__version_id__reader_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                paper_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_reader_conversation_api_v1_projects__project_id__papers__paper_id__versions__version_id__reader_conversations__conversation_id__get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                paper_id: string;
+                version_id: string;
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationHistory"];
                 };
             };
             /** @description Validation Error */

@@ -13,6 +13,13 @@ from typing import Any
 
 import pdfplumber
 
+from paper_assistant.retrieval.academic_query import (
+    academic_terms,
+    canonical_label,
+    comparison_question,
+    table_labels,
+    table_question,
+)
 from paper_assistant.schemas.documents import BBox, ParsedBlock, ParsedDocument
 from paper_assistant.schemas.evidence import EvidenceRef, TableLocator
 
@@ -27,7 +34,7 @@ _UNIT = re.compile(
     re.I,
 )
 Word = dict[str, Any]
-EXTRACTION_REVISION = "native-table-v1"
+EXTRACTION_REVISION = "native-table-v2"
 
 
 def _cx(word: Word) -> float:
@@ -122,6 +129,40 @@ def _distance(marker: ParsedBlock, box: BBox) -> float:
     if box.y1 <= a.y0 + 1:
         return max(0, a.y0 - box.y1)
     return float("inf")
+
+
+def _caption_distance(marker: ParsedBlock, box: BBox, words: list[Word]) -> tuple[int, float]:
+    """A centred, separately typeset title can bridge the gap below a bare table number."""
+    distance = _distance(marker, box)
+    ordinary = (1, distance)
+    match = _LABEL.match(marker.text)
+    if (
+        distance > 64
+        or box.y0 <= marker.bbox.y1
+        or not match
+        or marker.text[match.end() :].strip(" .:：。")
+    ):
+        return ordinary
+    lines = _lines(
+        [
+            w
+            for w in words
+            if box.x0 - 2 <= _cx(w) <= box.x1 + 2 and marker.bbox.y1 < _cy(w) < box.y0
+        ]
+    )
+    if not 1 <= len(lines) <= 3:
+        return ordinary
+    last = marker.bbox.y1
+    for line in lines:
+        rect = _box(line)
+        if (
+            max(0, rect.y0 - last) > 10
+            or abs((rect.x0 + rect.x1 - box.x0 - box.x1) / 2) > box.width * 0.2
+            or re.match(r"^[†‡*§]", line[0]["text"])
+        ):
+            return ordinary
+        last = rect.y1
+    return (0, distance) if box.y0 - last <= 15 else ordinary
 
 
 def _unruled(
@@ -398,12 +439,16 @@ def extract_table_sources(path: Path, parsed: ParsedDocument, paper: str) -> lis
             # Assign paired captions and bodies once; adjacent tables can share a page or column.
             matched: dict[str, BBox] = {}
             taken: set[int] = set()
-            for dist, mi, bi in sorted(
-                (_distance(m, b), i, j)
+            for (priority, dist), mi, bi in sorted(
+                (_caption_distance(m, b, words), i, j)
                 for i, m in enumerate(markers)
                 for j, b in enumerate(regions)
             ):
-                if dist <= 32 and markers[mi].block_id not in matched and bi not in taken:
+                if (
+                    (priority == 0 or dist <= 32)
+                    and markers[mi].block_id not in matched
+                    and bi not in taken
+                ):
                     matched[markers[mi].block_id] = regions[bi]
                     taken.add(bi)
             for m in markers:
@@ -597,32 +642,81 @@ def table_evidence_text(ref: EvidenceRef) -> str:
     )
 
 
-TABLE_QUERY = re.compile(
-    r"\btable\b|表\s*\d|表格|表中|数值|错误率|准确率|增长率|增长速率|"
-    r"百分比|百分点|测试集|验证集|(?:\d+\.\d+)|\b(?:accuracy|error rate|growth rate)\b",
-    re.I,
-)
-REQUEST_LABEL = re.compile(r"(?:\btable\s*|表\s*)(\d+[a-z]?|[IVXLCDM]+)(?![0-9a-z])", re.I)
-_TOPIC = (
-    ("验证", "validation"),
-    ("测试", "test"),
-    ("集成", "ensemble"),
-    ("单模型", "single-model"),
-    ("错误率", "error"),
-    ("准确率", "accuracy"),
-    ("增长率", "growth rate"),
-)
+def resolve_table_query(
+    question: str,
+    accepted: dict[str, Any],
+    original_refs: list[EvidenceRef] | None = None,
+) -> tuple[str, str]:
+    """Borrow a table from a referenced turn only. Reread its cells below."""
+    if table_labels(question):
+        return question, ""
+    if not (
+        comparison_question(question)
+        or (
+            table_question(question)
+            and re.search(r"它|该方法|那(?:个|组)|刚才|上面|\b(?:it|that|those)\b", question, re.I)
+        )
+    ):
+        return question, ""
+    turn = accepted.get("reader_turn") or {}
+    history = turn.get("history") or []
+    recalled = [h for h in history if h.get("recalled")]
+    candidates = recalled or history[-1:]
+    saved = {r["evidence_id"]: r.get("table_locator") for r in accepted.get("history_evidence", [])}
+    by_id = (
+        saved
+        if original_refs is None
+        else {
+            r.evidence_id: r.table_locator.model_dump()
+            for r in original_refs
+            if r.evidence_id in saved and r.table_locator is not None
+        }
+    )
+    tables = {}
+    questions = []
+    for prior in candidates:
+        locators = [by_id[eid] for eid in prior.get("evidence_ids", []) if eid in by_id]
+        named = {n for loc in locators if loc for n in [loc.get("table_label")] if n}
+        labels = table_labels(prior.get("question", ""))
+        if named or labels:
+            questions.append(prior.get("question", ""))
+            rows = list(
+                dict.fromkeys(loc["row_label"] for loc in locators if loc and loc.get("row_label"))
+            )
+            if len(rows) == 1:
+                questions.append(rows[0])
+        for name in named:
+            for label in table_labels(name):
+                tables[label] = name
+        for label in labels:
+            tables.setdefault(label, f"Table {label}")
+    if len(tables) > 1:
+        options = "、".join(sorted(tables.values()))
+        return question, f"前文涉及 {options}。请指定要比较的表号或实验条件。"
+    if tables:
+        return " ".join([question, *questions, *tables.values()]), ""
+    return question, ""
 
 
 def select_table_refs(refs: list[EvidenceRef], question: str, limit: int = 20) -> list[EvidenceRef]:
-    labels = {s.lower() for s in REQUEST_LABEL.findall(question)}
-    query = question.lower() + " " + " ".join(en for zh, en in _TOPIC if zh in question)
+    labels = set(table_labels(question))
+    conditions = [
+        en
+        for zh, en in (
+            ("验证", "validation"),
+            ("测试", "test"),
+            ("集成", "ensemble"),
+            ("单模型", "single-model"),
+        )
+        if zh in question
+    ]
+    query = " ".join([question, *academic_terms(question), *conditions]).casefold()
     terms = set(re.findall(r"[a-z]+(?:[- ]?\d+)?|\d+(?:\.\d+)?", query))
     ranked = []
     for ref in refs:
         loc = ref.table_locator
         match = _LABEL.match(loc.table_label if loc else ref.quote)
-        if labels and (not match or match[1].lower() not in labels):
+        if labels and (not match or canonical_label(match[1]) not in labels):
             continue
         if not loc and not match:
             continue
@@ -635,7 +729,8 @@ def select_table_refs(refs: list[EvidenceRef], question: str, limit: int = 20) -
             score += 3
         if loc and loc.precision == "cell":
             row = re.sub(r"\s*\[[^]]*\]", "", loc.row_label).strip().lower()
-            if row and row in query:
+            aliases = [row, *re.findall(r"\(([^()]*)\)", row)]
+            if any(alias and alias in query for alias in aliases):
                 score += 20
             if loc.value in query:
                 score += 8
@@ -644,6 +739,10 @@ def select_table_refs(refs: list[EvidenceRef], question: str, limit: int = 20) -
     # Keep parameter conditions stated in the caption even for complex, nonnumeric tables.
     ranked.sort(key=lambda r: r[0], reverse=True)
     if not ranked:
+        # A supplied image-only page is a useful unverified fallback. A scan
+        # elsewhere in the document cannot stand in for a missing named table.
+        if len({(r.document_version_id, r.page_index) for r in refs}) > 1:
+            return []
         return [
             r
             for r in refs

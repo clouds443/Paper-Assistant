@@ -19,6 +19,7 @@ x-backend: &backend
     DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
     DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
     EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence_transformers}
+    RETRIEVAL_CPU_RERANK: ${RETRIEVAL_CPU_RERANK:-false}
     EMBEDDING_MODEL: intfloat/multilingual-e5-small
     EMBEDDING_REVISION: 614241f622f53c4eeff9890bdc4f31cfecc418b3
     EMBEDDING_DEVICE: cpu

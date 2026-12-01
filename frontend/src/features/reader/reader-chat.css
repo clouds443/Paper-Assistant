@@ -249,3 +249,13 @@ html:has(.reader-chat) { scroll-padding-block-end: var(--reader-chat-reserve, 11
 @media (max-width: 640px) {
   .reader-chat__fallback .evidence-trigger, .reader-chat__details button { min-height: 44px; }
 }
+.reader-archive { border-bottom: 1px solid var(--border); min-width: 0; }
+.reader-archive header { display:flex; align-items:center; justify-content:space-between; padding: 4px 14px; }
+.reader-archive__list { max-height: min(42dvh, 390px); overflow-y:auto; padding: 3px 14px 10px; overscroll-behavior:contain; }
+.reader-archive__entry { padding:10px 0; overflow-wrap:anywhere; }
+.reader-archive__entry + .reader-archive__entry { border-top:1px solid var(--border); }
+.reader-archive__entry h3 { font-size:1rem; margin:4px 0; }
+.reader-archive__entry p, .reader-archive__branches span, .reader-archive time { color:var(--muted); font-size:.85rem; margin:3px 0; }
+.reader-archive__branches { display:grid; justify-items:start; gap:4px; }
+.reader-archive__entry button { background:var(--bg); color:var(--text); text-align:left; border:1px solid var(--border); border-radius:8px; margin-top:4px; padding:5px 10px; overflow-wrap:anywhere; max-width:100%; }
+@media (max-width:640px) { .reader-archive button { min-height:44px; } }

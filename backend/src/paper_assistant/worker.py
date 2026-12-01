@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from paper_assistant import __version__
 from paper_assistant.core.config import Settings
 from paper_assistant.core.logging import get_logger
 from paper_assistant.core.time import Clock, SystemClock
@@ -122,7 +123,7 @@ class Worker:
         handlers: dict[str, JobHandler] | None = None,
         clock: Clock | None = None,
         worker_id: str | None = None,
-        version: str = "0.1.0",
+        version: str = __version__,
     ) -> None:
         self._database = database
         self._settings = settings

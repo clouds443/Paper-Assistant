@@ -74,9 +74,9 @@ def generate_reader_answer(
     strategy = "initial"
     messages = original
     input_tokens = _input_bound(messages)
-    desired = min(1500, budget.max_output_tokens)
+    desired = budget.max_output_tokens
     for attempt in range(1 + min(budget.max_repairs, 1)):
-        cap = min(desired, provider.context_window - input_tokens)
+        cap = min(desired, provider.max_output_tokens, provider.context_window - input_tokens)
         item: dict[str, object] = {
             "stage": "recovery" if attempt else "initial",
             "strategy": strategy,

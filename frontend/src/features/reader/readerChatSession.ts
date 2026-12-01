@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { CreateBody, RunSummary } from '../../api/runs'
+import type { RecalledTurn } from '../../api/readerTurns'
 import type { ResearchContext } from './researchSelection'
 
 export type AnswerMode = 'quick' | 'research'
@@ -11,6 +12,8 @@ export type ReaderTurn = {
   status?: RunSummary['status']
   trailOpen?: boolean
   trailSummary?: string
+  recall?: RecalledTurn[]
+  clarification?: string | null
   errorCode?: string
   regeneratedFrom?: string
   error?: string

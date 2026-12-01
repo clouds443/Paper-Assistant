@@ -25,7 +25,7 @@ export function LinkedReaderAnswer({saved, onEvidence}: {saved: SavedReaderTurn;
   const detail = controller.run?.task_type === 'research.question' && controller.runVerified ? controller.run : null
   const turn: ReaderTurn = {runId:saved.run_id, question:saved.question, mode:saved.mode, pageIndex:saved.page_index,
     status:detail?.status ?? saved.status, errorCode:detail?.error?.code ?? saved.error_code ?? undefined,
-    error:detail?.error?.message, trailOpen}
+    error:detail?.error?.message, trailOpen, recall:saved.recall ?? [], clarification:saved.clarification}
   const reader = '/papers/' + encodeURIComponent(saved.paper_id)
   const current = new URLSearchParams({version:saved.document_version_id,page:String(saved.page_index + 1)})
 

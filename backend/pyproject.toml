@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "paper-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first research paper assistant with evidence-traceable agent workflows"
 requires-python = ">=3.11,<3.13"
 dependencies = [
@@ -33,6 +33,7 @@ dependencies = [
   "langgraph-checkpoint-sqlite==3.1.2",
   "langchain-core==1.6.12",
   "langchain-deepseek==1.1.1",
+  "psutil==7.2.2",
   "sentence-transformers==4.1.0",
   "pandas==3.0.6",
   "matplotlib==3.11.2",

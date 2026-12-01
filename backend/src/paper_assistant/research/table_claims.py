@@ -7,7 +7,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from paper_assistant.research.source_sentences import normalize_decimal_spacing, sentence_ends
-from paper_assistant.research.table_sources import REQUEST_LABEL
+from paper_assistant.retrieval.academic_query import TABLE_LABEL, canonical_label, table_labels
 from paper_assistant.schemas.evidence import Claim, EvidenceRef, KeyQuote
 
 _NUMBER = re.compile(r"(?<![\d.])\d+(?:\.\d+)?(?![\d.])")
@@ -43,8 +43,30 @@ def _row_name(row: str) -> str:
     return re.sub(r"\s*\[[^]]*\]|\s*\([^()]*\)", "", _fold(row)).strip()
 
 
+def _row_names(row: str) -> set[str]:
+    names = {_row_name(row)}
+    # Papers commonly identify their method as "Ours (method name)" in a row
+    # header. Only generic possessive labels make their parenthesis an alias;
+    # other parentheses can be conditions such as "(test)" or "(ensemble)".
+    if names.intersection({"ours", "our method", "our model", "proposed", "proposed method"}):
+        names.update(
+            part.strip() for part in re.findall(r"\(([^()]*)\)", _fold(row)) if part.strip()
+        )
+    return names
+
+
 def _cell_value(ref: EvidenceRef) -> str:
     return re.sub(r"[%*†‡§]+$", "", ref.table_locator.value)
+
+
+def _value_equals(ref: EvidenceRef, value: str) -> bool:
+    native = _cell_value(ref)
+    if native == value:
+        return True
+    try:
+        return Decimal(native) == Decimal(value)
+    except InvalidOperation:
+        return False
 
 
 def _within(parent: EvidenceRef, ref: EvidenceRef) -> bool:
@@ -67,7 +89,9 @@ def _nearest_name(text: str, position: int, names: set[str], *, adjacent: bool =
         for word in [name, *_ALIAS.get(name, [])]:
             for m in re.finditer(re.escape(word), text):
                 # A short family name such as ResNet must not swallow ResNet-152.
-                if re.match(r"[-a-z0-9]", text[m.end() :]):
+                if re.match(r"[-+a-z0-9]", text[m.end() :]) or re.search(
+                    r"[-+a-z0-9]$", text[: m.start()]
+                ):
                     continue
                 if m.end() <= position:
                     gap = text[m.end() : position]
@@ -85,11 +109,11 @@ def _matches_conditions(
 ) -> bool:
     loc = ref.table_locator
     assert loc is not None
-    row_names = {_row_name(r.table_locator.row_label) for r in family}
+    row_names = {name for r in family for name in _row_names(r.table_locator.row_label)}
     named = _nearest_name(sentence, position, row_names)
     if not named:
         named = _nearest_name(sentence, len(sentence), row_names)
-    if named and _row_name(loc.row_label) not in named:
+    if named and not named.intersection(_row_names(loc.row_label)):
         return False
     number = _NUMBER.match(sentence, position)
     unit = _UNIT_SUFFIX.match(sentence, number.end()) if number else None
@@ -103,8 +127,8 @@ def _matches_conditions(
     cols = _nearest_name(sentence, position, column_names, adjacent=True)
     if cols and not cols.intersection(_fold(c) for c in loc.column_path):
         return False
-    labels = REQUEST_LABEL.findall(sentence)
-    if len(set(labels)) == 1 and loc.table_label.casefold() != "table " + labels[0].casefold():
+    labels = table_labels(sentence)
+    if len(set(labels)) == 1 and table_labels(loc.table_label) != labels:
         return False
     caption = re.sub(r"\([^()]*\bexcept[^()]*\)", "", loc.caption, flags=re.I)
     metadata = _fold(" ".join([caption, loc.row_label, *loc.column_path]))
@@ -211,8 +235,8 @@ def check_table_relations(
         # explicitly named in that sentence still takes precedence.
         sentence = (subject + " " if subject else "") + clause
         labels = {
-            m[1].casefold()
-            for m in REQUEST_LABEL.finditer(sentence)
+            canonical_label(m[1])
+            for m in TABLE_LABEL.finditer(sentence)
             if not re.search(r"(?:并非|而非|不是|not(?: from| in)?)\s*$", sentence[: m.start()])
         }
         if labels:
@@ -225,10 +249,10 @@ def check_table_relations(
                         r.table_locator and r.table_locator.precision != "caption"
                     ) or not r.quote.lower().startswith("table"):
                         continue
-                    anchor = REQUEST_LABEL.search(r.quote)
+                    anchor = TABLE_LABEL.search(r.quote)
                     if (
                         anchor
-                        and anchor[1].lower() in labels
+                        and canonical_label(anchor[1]) in labels
                         and any(
                             k in params and params[k] != v
                             for k, v in _PARAM.findall(_fold(r.quote))
@@ -237,15 +261,15 @@ def check_table_relations(
                         return False, []
         for m in _NUMBER.finditer(sentence):
             value = m.group()
-            candidates = [r for r in explicit if _cell_value(r) == value]
+            candidates = [r for r in explicit if _value_equals(r, value)]
             if not candidates:
-                candidates = [r for r in relevant if _cell_value(r) == value]
+                candidates = [r for r in relevant if _value_equals(r, value)]
             if not candidates and labels and "." in value:
                 candidates = [
                     r
                     for r in cells
-                    if _cell_value(r) == value
-                    and r.table_locator.table_label.split()[-1].casefold() in labels
+                    if _value_equals(r, value)
+                    and labels.intersection(table_labels(r.table_locator.table_label))
                 ]
             if not candidates:
                 prose = _prose_cell(value, sentence, raw, cells)
@@ -393,7 +417,7 @@ def parameter_comparison(
     """Retain the two requested sources if synthesis omitted the directly stated prose example."""
     if not re.search(r"举例|所举|示例|例子|example|illustrat", question, re.I):
         return []
-    labels = {v.casefold() for v in REQUEST_LABEL.findall(question)}
+    labels = set(table_labels(question))
     requested = {(k.casefold(), v) for k, v in _PARAM.findall(question)}
     examples = {}
     for ref in evidence:
@@ -422,7 +446,7 @@ def parameter_comparison(
             and loc
             and loc.precision == "caption"
         ):
-            if loc.table_label.split()[-1].casefold() not in labels:
+            if not labels.intersection(table_labels(loc.table_label)):
                 continue
             values = {v for k, v in _PARAM.findall(r.quote) if k.casefold() == key}
             if len(values) == 1:

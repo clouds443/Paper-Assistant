@@ -28,6 +28,7 @@ def build_llm_provider(settings: Settings) -> LLMProvider:
         base_url=settings.deepseek_base_url,
         model=settings.deepseek_model,
         context_window=settings.llm_context_window,
+        max_output_tokens=settings.llm_max_output_tokens,
         supports_json_mode=settings.llm_supports_json_mode,
     )
 

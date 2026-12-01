@@ -12,6 +12,11 @@ from paper_assistant.documents.service import DocumentService
 from paper_assistant.research.context import EvidenceContext
 from paper_assistant.research.equation_sources import original_equation_sources
 from paper_assistant.research.table_sources import table_evidence_text
+from paper_assistant.retrieval.academic_query import (
+    canonical_label,
+    equation_labels,
+    table_question,
+)
 from paper_assistant.schemas.documents import ParsedDocument
 from paper_assistant.schemas.evidence import Claim, EvidenceRef
 
@@ -19,18 +24,6 @@ _CUE = re.compile(
     r"公式|方程|等式|算式|原式|上式|式中|式\s*[(\d]|\b(?:equations?|eqs?\.?|formulas?)\b", re.I
 )
 _LABEL = r"\d+(?:\.\d+)*[a-z]?"
-_FIRST = re.compile(
-    r"(?:公式|方程|等式|原式|式|\b(?:equations?|eqs?\.?|formulas?))\s*\(?\s*("
-    + _LABEL
-    + r")\s*\)?",
-    re.I,
-)
-_NEXT = re.compile(
-    r"\s*(?:、|,\s*(?:and\s+)?|和|与|及|以及|and|[-–—至到]|(?=\())\s*(?:式\s*)?\(?\s*("
-    + _LABEL
-    + r")\s*\)?",
-    re.I,
-)
 _PAGE = re.compile(r"第\s*(\d+)\s*页|\bpage\s+(\d+)\b", re.I)
 _FOLLOWUP = re.compile(
     r"其中|符号|变量|参数|为什么|如何理解|再解释|再讲|继续|补查|上面|刚才|这里|这个|它|那.{0,8}呢|"
@@ -51,36 +44,22 @@ EQUATION_GUIDANCE = (
     "Preserve mathematical symbols, subscripts and superscripts."
 )
 
-_INFERENCE = re.compile(r"因此|从而可以推|可推(?:知|断)|由此可|这意味着|"
-                        r"\b(?:therefore|hence|we infer|this implies|this suggests)\b", re.I)
+_INFERENCE = re.compile(
+    r"因此|从而可以推|可推(?:知|断)|由此可|这意味着|"
+    r"\b(?:therefore|hence|we infer|this implies|this suggests)\b",
+    re.I,
+)
 
 
 def mark_symbol_inferences(claims: list[Claim], evidence: list[EvidenceRef]) -> None:
     prose = {r.evidence_id for r in evidence if not r.equation_locator}
     for claim in claims:
-        if (claim.kind == "reported_fact" and prose.intersection(claim.evidence_ids)
-                and _INFERENCE.search(claim.text)):
+        if (
+            claim.kind == "reported_fact"
+            and prose.intersection(claim.evidence_ids)
+            and _INFERENCE.search(claim.text)
+        ):
             claim.kind = "interpretation"
-
-
-def _labels(text: str) -> list[str]:
-    labels = []
-    for match in _FIRST.finditer(text):
-        previous = match[1].lower()
-        labels.append(previous)
-        position = match.end()
-        while following := _NEXT.match(text, position):
-            current = following[1].lower()
-            if (
-                re.search(r"[-–—至到]", following[0])
-                and previous.isdigit()
-                and current.isdigit()
-                and 0 < int(current) - int(previous) <= 16
-            ):
-                labels.extend(str(i) for i in range(int(previous) + 1, int(current)))
-            labels.append(current)
-            previous, position = current, following.end()
-    return list(dict.fromkeys(labels))
 
 
 @dataclass
@@ -100,7 +79,7 @@ def equation_request(question: str, accepted: dict[str, Any]) -> EquationRequest
     current_position = bool(re.search(r"本页|当前页|选中|选区|this page|selected", text, re.I))
     if page is None and current_position:
         page = accepted.get("page_index")
-    labels = _labels(text)
+    labels = equation_labels(text)
     pinned = {eid for eid in accepted.get("evidence_ids", []) if eid.startswith("eq:")}
     # A decision recheck is bound to that decision's versioned evidence.
     if pinned and accepted.get("decision_id"):
@@ -112,18 +91,18 @@ def equation_request(question: str, accepted: dict[str, Any]) -> EquationRequest
         and history
         and (_CUE.search(text) or _FOLLOWUP.search(text))
     ):
-        last = history[-1]
+        last = next((h for h in reversed(history) if h.get("recalled")), history[-1])
         prior = unicodedata.normalize("NFKC", last["question"])
         ids = {eid for eid in last.get("evidence_ids", []) if eid.startswith("eq:")}
         if ids or _CUE.search(prior):
-            if not _CUE.search(text) and re.search(
-                r"表格|表\s*\d|图\s*\d|\b(?:table|figure)\b", text, re.I
+            if not _CUE.search(text) and (
+                table_question(text) or re.search(r"图\s*\d|\bfigure\b", text, re.I)
             ):
                 return None
             if next_label := re.search(r"\((" + _LABEL + r")\)", text, re.I):
                 return EquationRequest([next_label[1].lower()], page)
-            return EquationRequest(_labels(prior), page, ids)
-    if _CUE.search(text):
+            return EquationRequest(equation_labels(prior), page, ids)
+    if labels or _CUE.search(text):
         return EquationRequest(
             labels,
             page,
@@ -239,7 +218,8 @@ def equation_context(
             [
                 r
                 for r in catalogue
-                if r.equation_locator and (not label or r.equation_locator.label == label)
+                if r.equation_locator
+                and (not label or canonical_label(r.equation_locator.label) == label)
             ],
             request,
             accepted,
@@ -306,7 +286,8 @@ def region_notices(evidence: list[EvidenceRef]) -> list[str]:
     return [
         f"Equation ({r.equation_locator.label}) was not transcribed. Its image is viewable. "
         "Only explain what the cited surrounding prose confirms. Do not reconstruct the expression."
-        for r in evidence if r.equation_locator and r.equation_locator.precision == "region"
+        for r in evidence
+        if r.equation_locator and r.equation_locator.precision == "region"
     ]
 
 

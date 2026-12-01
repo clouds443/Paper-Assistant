@@ -28,12 +28,14 @@ from paper_assistant.core.time import utcnow
 from paper_assistant.infra.database import Database
 from paper_assistant.infra.models import Chunk, DocumentVersion, Paper, Project
 from paper_assistant.infra.storage import ArtifactStore
+from paper_assistant.retrieval.academic_query import academic_terms, table_question
 from paper_assistant.retrieval.budget import ContextBudget
 from paper_assistant.retrieval.diagnostics import RetrievalTrace
 from paper_assistant.retrieval.embedding import EmbeddingProvider
 from paper_assistant.retrieval.fusion import rrf_fuse
 from paper_assistant.retrieval.index_service import ActiveIndex, IndexNotReadyError, IndexService
 from paper_assistant.retrieval.lexical import LexicalIndex
+from paper_assistant.retrieval.reranker import rank_candidates
 from paper_assistant.schemas.documents import ParsedDocument
 from paper_assistant.schemas.evidence import EvidenceRef
 from paper_assistant.schemas.retrieval import EvidenceBundle, EvidenceChunk
@@ -67,7 +69,7 @@ def _numeric_intent(query: str) -> bool:
     # A bare digit is not enough: "Nav2" is a name, not a numeric question.
     if re.search(r"\d+(?:\.\d+)?\s*%", query) or re.search(r"\b\d+(\.\d+)?\b(?!\w)", query):
         return True
-    return any(hint in lowered for hint in _NUMERIC_HINTS)
+    return table_question(query) or any(hint in lowered for hint in _NUMERIC_HINTS)
 
 
 def _table_recall() -> bool:
@@ -147,7 +149,7 @@ def _synonym_expansion() -> bool:
 def _expanded_query(query: str) -> str:
     """Append (or prepend) canonical terms for any alias found in the question."""
     lowered = query.lower()
-    additions: list[str] = []
+    additions = academic_terms(query)
     for alias, canonical in _QUERY_ALIASES:
         if alias in lowered:
             for term in canonical:
@@ -454,6 +456,11 @@ class RetrievalService:
             records.setdefault(chunk_id, neighbour)
 
         ordered_ids = [item.chunk_id for item in fused]
+        rerank_status = "disabled"
+        if self._settings.retrieval_cpu_rerank:
+            eligible = [cid for cid in ordered_ids if cid in records and cid in allowed_chunk_ids]
+            ordered_ids, rerank_status = rank_candidates(query, eligible, lambda cid: records[cid].text)
+            logger.info("CPU rerank: %s", rerank_status, extra={"event_type": "retrieval.rerank"})
         seen = set(ordered_ids)
         ordered_ids.extend(chunk_id for chunk_id in records if chunk_id not in seen)
         if _table_diversify():
@@ -513,6 +520,7 @@ class RetrievalService:
                 config={
                     "top_k": top_k,
                     "rrf_k": _rrf_k(),
+                    "rerank_status": rerank_status,
                     "weights": weights,
                     "page_limit": page_limit,
                     "neighbour_expansion": _neighbour_expansion(),

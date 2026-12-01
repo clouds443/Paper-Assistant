@@ -4,6 +4,12 @@
 
 ![阅读器底部的论文问答和可定位的原式](docs/images/reader-equation.png)
 
+## v0.2.0 · 中文查表、公式取证与历史对话
+
+- **用中文查英文论文。** “表三”“表 3”“Table III”指向同一编号。问“表三中哪种方法的碰撞率更低？”时，可以点开回答中的证据，在原表分别核对两种方法的行、指标列和数值。问“解释公式（一）”时，阅读器优先展示整式及附近的符号说明。
+- **重开旧对话。** 在阅读器底部点 **＋ → 历史对话**，按首问和最近提问找到当时的话题。有分支时可以选择从哪一轮继续。切换浏览器后，同一服务仍能读回已保存的对话；打开历史无需调用模型。
+- **追问较早的内容。** 提问时带入当前分支最近三轮，并按表号、公式号或方法名找回最多两条相关旧轮次。历史用来理解问题，回答的依据仍来自当前论文版本的原文。
+
 ## 用 Docker 在本机启动
 
 需要 Git 和支持 Linux 容器的 Docker Desktop，或 Linux 上的 Docker Engine 与 Compose v2。默认部署面向 x86-64 CPU。初次构建需要联网获取基础镜像和依赖，首次建索引还需要下载本地检索模型。
@@ -49,6 +55,19 @@ docker compose --env-file .env.compose.local ps -a
 | migrate | 为本次部署升级数据库结构，成功后显示 `Exited (0)` |
 
 模板将端口绑定到本机回环地址，适合个人电脑使用。若端口被占用，在 `.env.compose.local` 中修改 `WEB_PORT` 和 `API_PORT`，按所填端口访问。就绪检查中 `llm.text` 表示服务已读取模型配置，实际连通性和额度可用一次简短问答验证。
+
+### 从已有 Docker 安装升级
+
+在现有项目目录中执行以下命令。先等正在进行的任务结束，沿用原来的 `.env.compose.local` 和 Compose 项目名。如果原先使用了 `-p` 指定项目名，下面的 Compose 命令也要带同一个 `-p` 参数，这样升级后仍能打开原论文库。
+
+```sh
+git pull --ff-only origin main
+docker compose --env-file .env.compose.local config --quiet
+docker compose --env-file .env.compose.local up -d --build
+docker compose --env-file .env.compose.local ps -a
+```
+
+本版默认沿用向量与关键词混合检索。选用实验性的 CPU 重排时，可在 `.env.compose.local` 设置 `RETRIEVAL_CPU_RERANK=true`，并先在 `model-cache` 卷中准备 `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` 的固定版本 `1427fd652930e4ba29e8149678df786c240d8825`。查询时只读取本地缓存；模型缺失、内存不足或推理失败时自动回到混合检索排序。在本次 42 题评测中，启用后前八名命中从 38 题降到 36 题。同机热查询 P95 从 93 毫秒增至 3.24 秒，日常使用建议保留默认值 `false`。
 
 ## 可以用它做什么
 

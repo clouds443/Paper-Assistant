@@ -10,8 +10,9 @@ from pydantic import Field, ValidationError
 from sqlalchemy import select
 
 from paper_assistant.agent.input_protocol import snapshot_of
+from paper_assistant.agent.reader_recall import matching_older_turns
 from paper_assistant.agent.recovery import IncompatibleCheckpointError
-from paper_assistant.core.errors import NotFoundError, ValidationFailedError
+from paper_assistant.core.errors import AppError, NotFoundError, ValidationFailedError
 from paper_assistant.documents.service import DocumentService
 from paper_assistant.infra.database import Database
 from paper_assistant.infra.models import DocumentVersion, Paper, Run, RunEvent
@@ -236,7 +237,7 @@ def _prior_outcome(
             continue
         try:
             spans = [refs.get(eid) or runtime.documents.get_evidence_by_id(eid) for eid in ids]
-        except (NotFoundError, ValidationFailedError, ValidationError):
+        except (AppError, ValidationError):
             continue
         if any(
             r.source_id != reader.paper_id or r.document_version_id != reader.document_version_id
@@ -251,6 +252,20 @@ def _prior_outcome(
             refs[ref.evidence_id] = ref
         conclusions.append(decision.summary[:400])
     return "\n".join(conclusions), limitation, refs
+
+
+def _turn_outcome(
+    runtime: ApplicationRuntime, reader: ReaderContext, run_id: str
+) -> tuple[str, str, dict[str, EvidenceRef]]:
+    with runtime.database.session() as session:
+        events = session.scalars(
+            select(RunEvent.payload_json)
+            .where(RunEvent.run_id == run_id, RunEvent.event_type == "research.decision")
+            .order_by(RunEvent.seq.desc())
+            .limit(6)
+        )
+        payloads = [payload for payload in events if payload]
+    return _prior_outcome(runtime, reader, payloads)
 
 
 def _freeze_reader_turn(
@@ -292,17 +307,7 @@ def _freeze_reader_turn(
             seen.add(rid)
             if parent in seen:
                 raise ValidationFailedError("阅读问答的来源链无效")
-            events = session.scalars(
-                select(RunEvent.payload_json)
-                .where(
-                    RunEvent.run_id == rid,
-                    RunEvent.event_type == "research.decision",
-                )
-                .order_by(RunEvent.seq.desc())
-                .limit(6)
-            )
-            recent = [payload for payload in events if payload]
-        conclusion, limitation, refs = _prior_outcome(runtime, reader, recent)
+        conclusion, limitation, refs = _turn_outcome(runtime, reader, rid)
         history.append(
             {
                 "run_id": rid,
@@ -314,12 +319,38 @@ def _freeze_reader_turn(
         )
         recalled.update(refs)
         rid = parent
+    recall = []
+    clarification = None
+    if rid and conversation:
+        older, clarification = matching_older_turns(
+            runtime.database,
+            rid,
+            (project_id, reader.paper_id, reader.document_version_id, conversation),
+            question,
+            history,
+        )
+        for item in older:
+            conclusion, limitation, refs = _turn_outcome(runtime, reader, item.run_id)
+            if not refs:
+                limitation = "这一轮没有可重新核对的原文证据。请在当前版本重新查阅。"
+            summary = {
+                "run_id": item.run_id,
+                "question": item.question[:800],
+                "evidence_ids": list(refs),
+            }
+            recall.append(summary)
+            history.append(
+                {**summary, "recalled": True, "conclusion": conclusion, "limitation": limitation}
+            )
+            recalled.update(refs)
     return {
         "reader_turn": {
             **turn.model_dump(exclude_none=True),
             "conversation_id": conversation or str(uuid4()),
             "question": question,
             "history": list(reversed(history)),
+            **({"recall": recall} if recall else {}),
+            **({"clarification": clarification} if clarification else {}),
         },
         "history_evidence": [r.model_dump(mode="json") for r in recalled.values()],
     }

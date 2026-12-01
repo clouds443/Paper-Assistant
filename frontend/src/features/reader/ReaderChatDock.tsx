@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { EvidenceRef } from '../../api/endpoints'
 import { regenerateReaderAnswer } from '../../api/runs'
+import { ReaderHistoryPanel } from './ReaderHistoryPanel'
 import { OperationError } from '../runs/RunViews'
 import { useRunController } from '../runs/useRunController'
 import { ReaderChatReply, isFinished } from './ReaderChatReply'
@@ -76,6 +77,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
   const [sourcePanel, setSourcePanel] = useState<{visit: string; open: boolean} | null>(null)
   const expanded = evidenceVisit ? sourcePanel?.visit === evidenceVisit && sourcePanel.open : session.data.expanded
   const latest = turns.at(-1)
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const regeneration = useRef<AbortController | null>(null)
   const [regenerating, setRegenerating] = useState(false)
   const [regenerateError, setRegenerateError] = useState<unknown>(null)
@@ -129,7 +131,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
   const running = !!latest && (!verified || !isFinished(run.status))
   const question = draft.trim()
   const tooLong = mode === 'quick' && Array.from(question).length > 2000
-  const canCreate = available && !creating && !pending && !running && !session.error && !controller.storageError
+  const canCreate = !archiveOpen && available && !creating && !pending && !running && !session.error && !controller.storageError
   const disabled = !canCreate || !question || tooLong
   useLayoutEffect(() => {
     const node = input.current
@@ -139,7 +141,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
   }, [draft])
   useLayoutEffect(() => {
     const panel = transcript.current
-    if (!expanded || !panel) return
+    if (!expanded || archiveOpen || !panel) return
     let restore = evidenceVisit ? undefined : returnPosition.current
     atEnd.current = !restore
     const follow = () => {
@@ -166,7 +168,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
       panel.removeEventListener('wheel', release)
       panel.removeEventListener('keydown', release)
     }
-  }, [expanded, latest?.runId, evidenceVisit, save])
+  }, [expanded, latest?.runId, evidenceVisit, save, archiveOpen])
   useEffect(() => {
     if (!menuOpen) return
     const closeOutside = (event: PointerEvent) => {
@@ -208,6 +210,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
   function newChat() {
     if (creating || pending) return
     controller.newTask()
+    setArchiveOpen(false)
     session.save(() => ({...freshConversation(), mode}))
     setMenuOpen(false)
     input.current?.focus({preventScroll:true})
@@ -217,7 +220,22 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
   return <div ref={spacer} className="reader-chat">
     <section ref={frame} className="reader-chat__frame" aria-label="阅读对话">
       <div className="reader-chat__shell">
-        {!!turns.length && <div className="reader-chat__conversation">
+        {archiveOpen && <ReaderHistoryPanel project={project} paper={context.paper_id} version={context.document_version_id}
+          close={() => {setArchiveOpen(false); toggle.current?.focus({preventScroll:true})}}
+          restore={saved => {
+            if (creating || pending) return
+            session.save(current => ({...current, expanded:true, evidenceReturn:undefined,
+              turns:saved.map(turn => ({
+                ...current.turns.find(item => item.runId === turn.run_id),
+                runId:turn.run_id, question:turn.question, mode:turn.mode,
+                pageIndex:turn.page_index, status:turn.status, errorCode:turn.error_code ?? undefined,
+                recall:turn.recall ?? [], clarification:turn.clarification,
+              }))}), true)
+            if (evidenceVisit) setSourcePanel({visit:evidenceVisit, open:true})
+            setArchiveOpen(false)
+            input.current?.focus({preventScroll:true})
+          }}/>}
+        {!archiveOpen && !!turns.length && <div className="reader-chat__conversation">
           <button type="button" className="reader-chat__toggle" aria-label={expanded ? '收起对话' : '展开对话'}
             aria-expanded={expanded} aria-controls={replyId} onClick={() => {
               if (evidenceVisit) setSourcePanel({visit:evidenceVisit, open:!expanded})
@@ -303,6 +321,7 @@ function ScopedReaderChat({project, context, available, onClearPick, onEvidence,
               <button ref={toggle} type="button" className="reader-chat__icon-button" aria-label="更多对话操作" title="更多对话操作"
                 aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(value => !value)}><Glyph name="plus"/></button>
               {menuOpen && <div className="reader-chat__menu" id={menuId} role="group" aria-label="对话操作">
+                <button type="button" disabled={creating || !!pending} onClick={() => {setMenuOpen(false); setArchiveOpen(true)}}><Glyph name="chat"/>历史对话</button>
                 <button type="button" disabled={creating || !!pending} onClick={newChat}><Glyph name="chat"/>新对话</button>
                 {picked && <button type="button" onClick={() => {onClearPick(); setMenuOpen(false); input.current?.focus({preventScroll:true})}}>
                   <Glyph name="page"/>改为本页</button>}

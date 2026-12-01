@@ -66,6 +66,7 @@ class DeepSeekProvider:
         base_url: str = DEFAULT_BASE_URL,
         model: str = "deepseek-chat",
         context_window: int = 65_536,
+        max_output_tokens: int = 4096,
         supports_json_mode: bool | None = None,
         transport: httpx.BaseTransport | None = None,
         sleeper: Callable[[float], None] = time.sleep,
@@ -76,6 +77,7 @@ class DeepSeekProvider:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.context_window = context_window
+        self.max_output_tokens = max_output_tokens
         self.supports_json_mode = supports_json_mode
         self._transport = transport
         self._sleep = sleeper

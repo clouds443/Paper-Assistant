@@ -112,6 +112,7 @@ class Settings(BaseSettings):
 
     # --- embeddings --------------------------------------------------------
     embedding_provider: Literal["sentence_transformers", "fake"] = "sentence_transformers"
+    retrieval_cpu_rerank: bool = False
     embedding_model: str = "intfloat/multilingual-e5-small"
     # Pinned to the revision actually downloaded and verified on this machine
     # (384 dimensions). Change it together with EMBEDDING_MODEL and rebuild indexes.

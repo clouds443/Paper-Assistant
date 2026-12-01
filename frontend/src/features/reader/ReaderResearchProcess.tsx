@@ -1,4 +1,6 @@
-import { useEffect, useId } from 'react'
+import { useParams } from 'react-router-dom'
+import { readReaderTurn, type RecalledTurn } from '../../api/readerTurns'
+import { useEffect, useId, useState } from 'react'
 import type { EvidenceRef } from '../../api/endpoints'
 import type { RunEvent } from '../../api/events'
 import type { ResearchDecision } from '../../api/researchDecisions'
@@ -29,6 +31,19 @@ export function ReaderResearchProcess({turn, project, records, source, decisions
 }) {
   const region = useId()
   const open = turn.trailOpen === true
+  const {paperId} = useParams<{paperId:string}>()
+  const [memory, setMemory] = useState<{runId:string; recall:RecalledTurn[]; clarification?:string | null} | null>(null)
+  const version = (turn.request?.options.research_context as {document_version_id?:string} | undefined)?.document_version_id
+  useEffect(() => {
+    if (!open || turn.recall !== undefined || !paperId || !version || memory?.runId === turn.runId) return
+    const abort = new AbortController()
+    void readReaderTurn(project,paperId,version,turn.runId,abort.signal).then(saved => {
+      if (!abort.signal.aborted) setMemory({runId:turn.runId, recall:saved.recall ?? [], clarification:saved.clarification})
+    }).catch(() => { /* Older servers can still display the durable task decisions. */ })
+    return () => abort.abort()
+  }, [open,turn.runId,turn.recall,paperId,version,project,memory?.runId])
+  const recall = turn.recall ?? (memory?.runId === turn.runId ? memory.recall : [])
+  const clarification = turn.clarification ?? (memory?.runId === turn.runId ? memory.clarification : null)
   const trail = buildReaderResearchTrail({runId:turn.runId, run:records.run, status:turn.status,
     steps:records.steps, events:source.events, decisions:decisions ?? []})
   const context = turn.request?.options?.research_context as {selected_text?: string; block_id?: string; source_bbox?: unknown} | undefined
@@ -54,6 +69,11 @@ export function ReaderResearchProcess({turn, project, records, source, decisions
     {open && <section id={region} className="reader-trail__body" aria-label="研究过程详情">
       <div className="reader-trail__scope">提问范围 · 第 {turn.pageIndex + 1} 页{selected ? ' · 已选区域' : ''}</div>
       {context?.selected_text && <blockquote>{context.selected_text}</blockquote>}
+      {recall.length > 0 && <div className="reader-trail__goal"><strong>承接的较早提问</strong>
+        {recall.map(item => <div key={item.run_id}><p>{item.question}</p>
+          {item.evidence_ids.length ? <TrailEvidence ids={item.evidence_ids} project={project} onEvidence={onEvidence} label="关联原文"/> : <p className="reader-trail__scope">这一轮没有可重新核对的原文证据，请重新查阅原文。</p>}</div>)}
+      </div>}
+      {clarification && <p className="reader-trail__scope">{clarification}</p>}
       {records.run?.plan?.goal && <div className="reader-trail__goal"><strong>计划目标</strong><span>{records.run.plan.goal}</span></div>}
       {trail.steps.length > 0 && <ol className="reader-trail__steps">{trail.steps.map(step => {
         const extra = step.evidenceIds.filter(id => !step.decisions.some(d => d.evidence_ids.includes(id)))

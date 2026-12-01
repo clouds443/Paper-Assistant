@@ -112,7 +112,18 @@ def setup_reader(monkeypatch, refs, mode, page=None, question="解释公式（�
 def test_page_selects_original_and_prompt_contains_expression_and_definition(monkeypatch, mode):
     first = equation(1, block="first")
     other = equation(7, block="other")
+    budgets = []
+    generate = FakeLLMProvider.generate_structured
+
+    def record_budget(provider, *args, **kwargs):
+        budgets.append(kwargs["budget"])
+        return generate(provider, *args, **kwargs)
+
+    monkeypatch.setattr(FakeLLMProvider, "generate_structured", record_budget)
     answer, calls = setup_reader(monkeypatch, [other, first], mode, page=1)
+    assert [(b.max_output_tokens, b.max_repairs) for b in budgets] == [
+        (3000, 0) if mode == "quick" else (1500, 1)
+    ]
     assert not answer.insufficient and len(calls) == 1
     prompt = calls[0][1].content
     assert "L = x^{2}" in prompt and "The authors define x as the residual." in prompt
